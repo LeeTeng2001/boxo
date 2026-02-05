@@ -1,6 +1,7 @@
 package client
 
 import (
+	"github.com/ipfs/boxo/bitswap/client/traceability"
 	cid "github.com/ipfs/go-cid"
 )
 
@@ -12,6 +13,8 @@ type Stat struct {
 	DupBlksReceived  uint64
 	DupDataReceived  uint64
 	MessagesReceived uint64
+	// extra, temporary statistics
+	PeerManagerStat traceability.PeerManagerStat
 }
 
 // Stat returns aggregated statistics about bitswap operations
@@ -25,6 +28,7 @@ func (bs *Client) Stat() (st Stat, err error) {
 	st.MessagesReceived = c.messagesRecvd
 	bs.counterLk.Unlock()
 	st.Wantlist = bs.GetWantlist()
+	st.PeerManagerStat = bs.pm.Stats()
 
 	return st, nil
 }

@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/ipfs/boxo/bitswap/client/traceability"
 	bswl "github.com/ipfs/boxo/bitswap/client/wantlist"
 	bsmsg "github.com/ipfs/boxo/bitswap/message"
 	pb "github.com/ipfs/boxo/bitswap/message/pb"
@@ -892,4 +893,29 @@ func (mq *MessageQueue) initializeSender() (bsnet.MessageSender, error) {
 		mq.sender = nsender
 	}
 	return mq.sender, nil
+}
+
+func (mq *MessageQueue) Stats() traceability.MessageQueueStat {
+	mq.wllock.Lock()
+	defer mq.wllock.Unlock()
+
+	bWants := []cid.Cid{}
+	for _, e := range mq.bcstWants.pending.Entries() {
+		bWants = append(bWants, e.Cid)
+	}
+	pWants := []cid.Cid{}
+	for _, e := range mq.peerWants.pending.Entries() {
+		pWants = append(pWants, e.Cid)
+	}
+	cancels := []cid.Cid{}
+	for _, c := range mq.cancels.Keys() {
+		cancels = append(cancels, c)
+	}
+
+	return traceability.MessageQueueStat{
+		PeerID:         mq.p,
+		BroadcastWants: bWants,
+		PeerWants:      pWants,
+		Cancels:        cancels,
+	}
 }

@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/ipfs/boxo/bitswap/client/internal/messagequeue"
+	"github.com/ipfs/boxo/bitswap/client/traceability"
 	cid "github.com/ipfs/go-cid"
 	logging "github.com/ipfs/go-log/v2"
 	"github.com/ipfs/go-metrics-interface"
@@ -262,4 +263,36 @@ func (pm *PeerManager) signalAvailability(p peer.ID, isConnected bool) {
 			s.SignalAvailability(p, isConnected)
 		}
 	}
+}
+
+func (pm *PeerManager) Stats() traceability.PeerManagerStat {
+	pm.psLk.RLock()
+	defer pm.psLk.RUnlock()
+
+	stat := traceability.PeerManagerStat{
+		PeerStat: make(map[peer.ID]traceability.PeerStat),
+	}
+	for s := range pm.sessions {
+		stat.Sessions = append(stat.Sessions, s)
+	}
+
+	for p, ws := range pm.pwm.peerWants {
+		sessions := []uint64{}
+		for s := range pm.peerSessions[p] {
+			sessions = append(sessions, s)
+		}
+		mq, ok := ws.peerQueue.(*messagequeue.MessageQueue)
+		mqStat := traceability.MessageQueueStat{}
+		if ok {
+			mqStat = mq.Stats()
+		}
+		stat.PeerStat[p] = traceability.PeerStat{
+			Sessions:   sessions,
+			WantHave:   ws.wantHaves.Keys(),
+			WantBlocks: ws.wantBlocks.Keys(),
+			MsqStat:    mqStat,
+		}
+	}
+
+	return stat
 }
